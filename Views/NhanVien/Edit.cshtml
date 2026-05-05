@@ -1,0 +1,609 @@
+@model btsqlqlsv.Models.NhanVien
+
+@{
+    ViewData["Title"] = "Chỉnh Sửa Nhân Viên";
+}
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+    :root {
+        --white-5:  rgba(255,255,255,0.05);
+        --white-8:  rgba(255,255,255,0.08);
+        --white-12: rgba(255,255,255,0.12);
+        --white-20: rgba(255,255,255,0.20);
+        --white-40: rgba(255,255,255,0.40);
+        --white-60: rgba(255,255,255,0.60);
+        --white-70: rgba(255,255,255,0.70);
+        --white-90: rgba(255,255,255,0.90);
+        --accent:   #ff4757;
+        --accent-d: rgba(255,71,87,0.85);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+       
+        background: #0a0a0f;
+        color: #fff;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    /* ── VIDEO BACKGROUND ─────────────────────────── */
+    .nv-video-bg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+    }
+    .nv-video-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+            to bottom,
+            rgba(5,5,12,0.60) 0%,
+            rgba(5,5,12,0.35) 40%,
+            rgba(5,5,12,0.65) 100%
+        );
+    }
+
+    /* ── PAGE WRAPPER ─────────────────────────────── */
+    .nv-page {
+        position: relative;
+        z-index: 2;
+        min-height: 100vh;
+        padding: 40px 32px 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        max-width: 780px;
+        margin: 0 auto;
+    }
+
+    /* ── LIQUID GLASS ─────────────────────────────── */
+    .liquid-glass {
+        background: rgba(255,255,255,0.01);
+        backdrop-filter: blur(20px) saturate(1.4);
+        -webkit-backdrop-filter: blur(20px) saturate(1.4);
+        border: none;
+        box-shadow:
+            inset 0 1px 1px rgba(255,255,255,0.10),
+            0 8px 48px rgba(0,0,0,0.35);
+        position: relative;
+        overflow: hidden;
+    }
+    .liquid-glass::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.4px;
+        background: linear-gradient(180deg,
+            rgba(255,255,255,0.45) 0%,
+            rgba(255,255,255,0.15) 20%,
+            rgba(255,255,255,0)    40%,
+            rgba(255,255,255,0)    60%,
+            rgba(255,255,255,0.15) 80%,
+            rgba(255,255,255,0.45) 100%);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    /* ── HEADER ───────────────────────────────────── */
+    .nv-header {
+        border-radius: 24px;
+        padding: 22px 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        animation: fadeDown 0.6s ease both;
+    }
+    .nv-header-left { display: flex; align-items: center; gap: 14px; }
+
+    .nv-led {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: #3b82f6;
+        box-shadow: 0 0 10px 4px rgba(59,130,246,0.65);
+        animation: ledPulse 2.4s ease-in-out infinite;
+        flex-shrink: 0;
+    }
+    @@keyframes ledPulse {
+        0%,100% { opacity:1; }
+        50%      { opacity:0.35; }
+    }
+    .nv-sys-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--white-40);
+        margin-bottom: 4px;
+    }
+    .nv-title {
+        font-size: 22px;
+        font-weight: 800;
+        color: #fff;
+        letter-spacing: -0.02em;
+    }
+
+    /* back button */
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Syne', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        border-radius: 12px;
+        padding: 10px 20px;
+        background: var(--white-8);
+        border: 1px solid var(--white-12);
+        color: var(--white-70);
+        backdrop-filter: blur(8px);
+        transition: all 150ms ease;
+    }
+    .btn-back:hover { background: var(--white-20); color: #fff; border-color: var(--white-40); }
+
+    /* ── FORM CARD ────────────────────────────────── */
+    .nv-card {
+        border-radius: 24px;
+        padding: 36px 32px;
+        animation: fadeUp 0.7s 0.15s ease both;
+    }
+
+    /* form avatar header */
+    .nv-form-header {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 30px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--white-8);
+    }
+    .nv-avatar {
+        width: 64px; height: 64px;
+        border-radius: 50%;
+        background: var(--white-12);
+        border: 2px solid var(--white-20);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--white-60);
+        overflow: hidden;
+        flex-shrink: 0;
+        transition: border-color 250ms ease;
+    }
+    .nv-avatar img {
+        width: 100%; height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+    }
+    .nv-form-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--white-90);
+    }
+    .nv-form-sub {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--white-40);
+        margin-top: 4px;
+    }
+
+    /* ── FIELDS ───────────────────────────────────── */
+    .nv-fields { display: flex; flex-direction: column; gap: 18px; }
+
+    .nv-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--white-40);
+        margin-bottom: 8px;
+        display: block;
+    }
+    .nv-input {
+        width: 100%;
+        background: var(--white-5);
+        border: 1px solid var(--white-12);
+        outline: none;
+        border-radius: 12px;
+        padding: 13px 17px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        color: #fff;
+        backdrop-filter: blur(8px);
+        transition: border-color 200ms ease, box-shadow 200ms ease;
+    }
+    .nv-input::placeholder { color: var(--white-40); }
+    .nv-input:focus {
+        border-color: rgba(255,71,87,0.55);
+        box-shadow: 0 0 0 3px rgba(255,71,87,0.12);
+        outline: none;
+    }
+    .nv-input.sal {
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 14px;
+    }
+
+    .nv-error {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--accent);
+        margin-top: 6px;
+        display: block;
+        letter-spacing: 0.04em;
+    }
+    .nv-validation {
+        background: rgba(255,71,87,0.08);
+        border: 1px solid rgba(255,71,87,0.25);
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 20px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--accent);
+    }
+
+    .nv-divider {
+        height: 1px;
+        background: var(--white-8);
+        margin: 6px 0;
+    }
+
+    /* ── IMAGE PICKER ─────────────────────────────── */
+    .nv-img-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .nv-img-item {
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 2px solid var(--white-12);
+        transition: all 200ms ease;
+        position: relative;
+        aspect-ratio: 1;
+        background: var(--white-5);
+    }
+    .nv-img-item img {
+        width: 100%; height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: grayscale(0.45);
+        transition: filter 300ms ease;
+    }
+    .nv-img-item:hover {
+        border-color: var(--white-40);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .nv-img-item:hover img,
+    .nv-img-item.selected img { filter: grayscale(0); }
+    .nv-img-item.selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(255,71,87,0.25), 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .nv-img-check {
+        position: absolute;
+        top: 7px; right: 7px;
+        width: 20px; height: 20px;
+        border-radius: 50%;
+        background: var(--accent);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(255,71,87,0.5);
+    }
+    .nv-img-item.selected .nv-img-check { display: flex; }
+
+    .nv-img-name {
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.65), transparent);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #fff;
+        padding: 6px 8px 5px;
+        text-align: center;
+    }
+
+    /* image preview bar */
+    .nv-preview {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 16px;
+        background: var(--white-5);
+        border: 1px solid var(--white-8);
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+    .nv-prev-av {
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        background: var(--white-12);
+        border: 1px solid var(--white-20);
+        overflow: hidden;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 18px;
+        color: var(--white-40);
+    }
+    .nv-prev-av img {
+        width: 100%; height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+    }
+    .nv-prev-txt {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--white-50, rgba(255,255,255,0.50));
+        letter-spacing: 0.05em;
+        word-break: break-all;
+    }
+
+    /* ── ACTIONS ──────────────────────────────────── */
+    .nv-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 30px;
+        padding-top: 24px;
+        border-top: 1px solid var(--white-8);
+        flex-wrap: wrap;
+    }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Syne', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        border-radius: 12px;
+        padding: 13px 24px;
+        transition: all 150ms ease;
+        backdrop-filter: blur(8px);
+    }
+    .btn-accent {
+        background: var(--accent-d);
+        color: #fff;
+        box-shadow: 0 4px 20px rgba(255,71,87,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .btn-accent:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-accent:active { transform: translateY(1px); }
+    .btn-ghost {
+        background: var(--white-8);
+        border: 1px solid var(--white-12);
+        color: var(--white-70);
+    }
+    .btn-ghost:hover { background: var(--white-20); color: #fff; }
+
+    /* ── ANIMATIONS ───────────────────────────────── */
+    @@keyframes fadeDown {
+        from { opacity:0; transform:translateY(-14px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+    @@keyframes fadeUp {
+        from { opacity:0; transform:translateY(20px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+</style>
+
+<!-- Video Background -->
+<video class="nv-video-bg"
+       src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260429_114316_1c7889ad-2885-410e-b493-98119fee0ddb.mp4"
+       autoplay loop muted playsinline></video>
+<div class="nv-video-overlay"></div>
+
+<div class="nv-page">
+
+    <!-- HEADER -->
+    <header class="nv-header liquid-glass">
+        <div class="nv-header-left">
+            <div class="nv-led"></div>
+            <div>
+                <div class="nv-sys-label">Module / HR-001 / Chỉnh Sửa</div>
+                <h1 class="nv-title">Chỉnh Sửa Nhân Viên</h1>
+            </div>
+        </div>
+        <a asp-action="Index" class="btn-back">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+            Quay Lại
+        </a>
+    </header>
+
+    <!-- FORM CARD -->
+    <div class="nv-card liquid-glass">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="nv-validation"></div>
+
+            <!-- Avatar header -->
+            <div class="nv-form-header">
+                <div class="nv-avatar" id="headerAvatar">
+                    @if (!string.IsNullOrEmpty(Model?.HinhAnh))
+                    {
+                        <img id="headerImg" src="@Model.HinhAnh" alt="@Model.HoTen" />
+                    }
+                    else
+                    {
+                        <img id="headerImg" src="" alt="" style="display:none" />
+                        <span id="headerInitial">@(Model?.HoTen?.Length > 0 ? Model.HoTen.Substring(0, 1).ToUpper() : "?")</span>
+                    }
+                </div>
+                <div>
+                    <div class="nv-form-title" id="headerName">@Model?.HoTen</div>
+                    <div class="nv-form-sub">Đang chỉnh sửa · ID #@Model?.Id.ToString("D4")</div>
+                </div>
+            </div>
+
+            <div class="nv-fields">
+
+                <!-- Họ Tên -->
+                <div>
+                    <label asp-for="HoTen" class="nv-label"></label>
+                    <input asp-for="HoTen" class="nv-input" placeholder="Họ và tên..."
+                           oninput="document.getElementById('headerName').textContent = this.value || 'Nhân viên'" />
+                    <span asp-validation-for="HoTen" class="nv-error"></span>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label asp-for="Email" class="nv-label"></label>
+                    <input asp-for="Email" class="nv-input" placeholder="email@example.com" />
+                    <span asp-validation-for="Email" class="nv-error"></span>
+                </div>
+
+                <!-- Lương -->
+                <div>
+                    <label asp-for="Luong" class="nv-label"></label>
+                    <input asp-for="Luong" class="nv-input sal" type="number" step="0.01" placeholder="0" />
+                    <span asp-validation-for="Luong" class="nv-error"></span>
+                </div>
+
+                <div class="nv-divider"></div>
+
+                <!-- Hình Ảnh -->
+                <div>
+                    <span class="nv-label">Hình Ảnh</span>
+
+                    <!-- Preview bar -->
+                    <div class="nv-preview">
+                        <div class="nv-prev-av">
+                            <img id="prevImg" src="@Model?.HinhAnh" alt=""
+                                 style="@(string.IsNullOrEmpty(Model?.HinhAnh) ? "display:none" : "")" />
+                            <span id="prevIcon" style="@(!string.IsNullOrEmpty(Model?.HinhAnh) ? "display:none" : "")">?</span>
+                        </div>
+                        <div class="nv-prev-txt" id="prevTxt">
+                            @(string.IsNullOrEmpty(Model?.HinhAnh) ? "Chưa chọn ảnh" : Model.HinhAnh.Split('/').Last())
+                        </div>
+                    </div>
+
+                    <!-- Image grid -->
+                    <div class="nv-img-grid">
+                        @{
+                            var images = new[] { "anh1.jpg", "anh2.jpg", "anh3.jpg" };
+                            foreach (var img in images)
+                            {
+                                var path = "/images/" + img;
+                                var isSelected = Model?.HinhAnh == path;
+                                <div class="nv-img-item @(isSelected ? "selected" : "")"
+                                     onclick="selectImage('@path', '@img', this)">
+                                    <img src="@path" alt="@img" />
+                                    <div class="nv-img-check">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round">
+                                            <polyline points="20 6 9 17 4 12"/>
+                                        </svg>
+                                    </div>
+                                    <div class="nv-img-name">@img</div>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Manual input -->
+                    <input asp-for="HinhAnh" class="nv-input" id="hinhAnhInput"
+                           placeholder="Hoặc nhập đường dẫn thủ công..."
+                           oninput="onManualInput(this.value)" />
+                    <span asp-validation-for="HinhAnh" class="nv-error"></span>
+                </div>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="nv-actions">
+                <button type="submit" class="btn btn-accent">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                        <polyline points="17 21 17 13 7 13 7 21"/>
+                        <polyline points="7 3 7 8 15 8"/>
+                    </svg>
+                    Lưu Thay Đổi
+                </button>
+                <a asp-action="Index" class="btn btn-ghost">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <path d="m15 18-6-6 6-6"/>
+                    </svg>
+                    Huỷ
+                </a>
+            </div>
+
+        </form>
+    </div>
+
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        function selectImage(path, name, el) {
+            document.querySelectorAll('.nv-img-item').forEach(i => i.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('hinhAnhInput').value = path;
+            updatePreview(path, name);
+        }
+
+        function onManualInput(val) {
+            document.querySelectorAll('.nv-img-item').forEach(i => i.classList.remove('selected'));
+            updatePreview(val, val.split('/').pop());
+        }
+
+        function updatePreview(path, name) {
+            const prevImg  = document.getElementById('prevImg');
+            const prevIcon = document.getElementById('prevIcon');
+            const prevTxt  = document.getElementById('prevTxt');
+            const headerImg = document.getElementById('headerImg');
+            const headerInitial = document.getElementById('headerInitial');
+
+            if (path && path.trim() !== '') {
+                prevImg.src = path;
+                prevImg.style.display = 'block';
+                prevIcon.style.display = 'none';
+                prevTxt.textContent = name || path;
+                headerImg.src = path;
+                headerImg.style.display = 'block';
+                if (headerInitial) headerInitial.style.display = 'none';
+            } else {
+                prevImg.style.display = 'none';
+                prevIcon.style.display = 'block';
+                prevTxt.textContent = 'Chưa chọn ảnh';
+                headerImg.style.display = 'none';
+                if (headerInitial) headerInitial.style.display = 'block';
+            }
+        }
+    </script>
+}

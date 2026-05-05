@@ -1,0 +1,535 @@
+@model btsqlqlsv.Models.NhanVien
+
+@{
+    ViewData["Title"] = "Xoá Nhân Viên";
+}
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+    :root {
+        --white-5:  rgba(255,255,255,0.05);
+        --white-8:  rgba(255,255,255,0.08);
+        --white-12: rgba(255,255,255,0.12);
+        --white-20: rgba(255,255,255,0.20);
+        --white-40: rgba(255,255,255,0.40);
+        --white-60: rgba(255,255,255,0.60);
+        --white-70: rgba(255,255,255,0.70);
+        --white-90: rgba(255,255,255,0.90);
+        --accent:   #ff4757;
+        --accent-d: rgba(255,71,87,0.85);
+        --danger-bg:   rgba(255,71,87,0.08);
+        --danger-bd:   rgba(255,71,87,0.25);
+        --danger-glow: rgba(255,71,87,0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+       
+        background: #0a0a0f;
+        color: #fff;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    /* ── VIDEO BACKGROUND ─────────────────────────── */
+    .nv-video-bg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+    }
+    .nv-video-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+            to bottom,
+            rgba(5,5,12,0.65) 0%,
+            rgba(5,5,12,0.45) 40%,
+            rgba(5,5,12,0.70) 100%
+        );
+    }
+
+    /* ── PAGE WRAPPER ─────────────────────────────── */
+    .nv-page {
+        position: relative;
+        z-index: 2;
+        min-height: 100vh;
+        padding: 40px 32px 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    /* ── LIQUID GLASS ─────────────────────────────── */
+    .liquid-glass {
+        background: rgba(255,255,255,0.01);
+        backdrop-filter: blur(20px) saturate(1.4);
+        -webkit-backdrop-filter: blur(20px) saturate(1.4);
+        border: none;
+        box-shadow:
+            inset 0 1px 1px rgba(255,255,255,0.10),
+            0 8px 48px rgba(0,0,0,0.35);
+        position: relative;
+        overflow: hidden;
+    }
+    .liquid-glass::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.4px;
+        background: linear-gradient(180deg,
+            rgba(255,255,255,0.45) 0%,
+            rgba(255,255,255,0.15) 20%,
+            rgba(255,255,255,0)    40%,
+            rgba(255,255,255,0)    60%,
+            rgba(255,255,255,0.15) 80%,
+            rgba(255,255,255,0.45) 100%);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    /* danger glass variant */
+    .liquid-glass-danger {
+        background: var(--danger-bg);
+        backdrop-filter: blur(20px) saturate(1.4);
+        -webkit-backdrop-filter: blur(20px) saturate(1.4);
+        box-shadow:
+            inset 0 1px 1px rgba(255,71,87,0.15),
+            0 8px 32px rgba(255,71,87,0.12);
+        position: relative;
+        overflow: hidden;
+    }
+    .liquid-glass-danger::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.4px;
+        background: linear-gradient(180deg,
+            rgba(255,71,87,0.55) 0%,
+            rgba(255,71,87,0.20) 25%,
+            rgba(255,71,87,0)    50%,
+            rgba(255,71,87,0.20) 75%,
+            rgba(255,71,87,0.55) 100%);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    /* ── HEADER ───────────────────────────────────── */
+    .nv-header {
+        border-radius: 24px;
+        padding: 22px 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        animation: fadeDown 0.6s ease both;
+    }
+    .nv-header-left { display: flex; align-items: center; gap: 14px; }
+
+    .nv-led-red {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px 4px rgba(255,71,87,0.70);
+        animation: ledDanger 1s ease-in-out infinite;
+        flex-shrink: 0;
+    }
+    @@keyframes ledDanger {
+        0%,100% { opacity:1; box-shadow: 0 0 10px 4px rgba(255,71,87,0.70); }
+        50%      { opacity:0.3; box-shadow: 0 0 4px 2px rgba(255,71,87,0.30); }
+    }
+    .nv-sys-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--white-40);
+        margin-bottom: 4px;
+    }
+    .nv-title {
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--accent);
+        letter-spacing: -0.02em;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Syne', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        border-radius: 12px;
+        padding: 10px 20px;
+        background: var(--white-8);
+        border: 1px solid var(--white-12);
+        color: var(--white-70);
+        backdrop-filter: blur(8px);
+        transition: all 150ms ease;
+    }
+    .btn-back:hover { background: var(--white-20); color: #fff; border-color: var(--white-40); }
+
+    /* ── WARNING BANNER ───────────────────────────── */
+    .nv-warn {
+        border-radius: 16px;
+        padding: 16px 22px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        animation: fadeDown 0.6s 0.1s ease both;
+    }
+    .nv-warn-icon {
+        width: 36px; height: 36px;
+        border-radius: 10px;
+        background: rgba(255,71,87,0.15);
+        border: 1px solid rgba(255,71,87,0.30);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--accent);
+        animation: warnPulse 2s ease-in-out infinite;
+    }
+    @@keyframes warnPulse {
+        0%,100% { box-shadow: 0 0 0 0 rgba(255,71,87,0); }
+        50%      { box-shadow: 0 0 0 6px rgba(255,71,87,0.12); }
+    }
+    .nv-warn-text {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: rgba(255,120,130,0.90);
+    }
+
+    /* ── CARD ─────────────────────────────────────── */
+    .nv-card {
+        border-radius: 24px;
+        padding: 32px;
+        animation: fadeUp 0.7s 0.2s ease both;
+    }
+
+    /* avatar row */
+    .nv-avatar-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 28px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--white-8);
+    }
+    .nv-avatar-wrap { position: relative; flex-shrink: 0; }
+    .nv-avatar {
+        width: 72px; height: 72px;
+        border-radius: 50%;
+        background: var(--white-12);
+        border: 2px solid rgba(255,71,87,0.30);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--white-60);
+        overflow: hidden;
+        filter: grayscale(0.5);
+    }
+    .nv-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; filter: grayscale(0.6); }
+
+    /* danger ring */
+    .nv-danger-ring {
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255,71,87,0.45);
+        animation: dangerRing 1.5s ease-in-out infinite;
+    }
+    @@keyframes dangerRing {
+        0%,100% { opacity:0.45; transform:scale(1); }
+        50%      { opacity:0.9;  transform:scale(1.06); }
+    }
+
+    .nv-name {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--white-90);
+        letter-spacing: -0.02em;
+        margin-bottom: 4px;
+    }
+    .nv-id {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--white-40);
+        margin-bottom: 10px;
+    }
+    /* danger status badge */
+    .nv-badge-danger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(255,71,87,0.12);
+        border: 1px solid rgba(255,71,87,0.28);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(255,130,140,0.90);
+    }
+    .nv-badge-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 6px rgba(255,71,87,0.8);
+        animation: ledDanger 1s ease-in-out infinite;
+    }
+
+    /* fields */
+    .nv-fields { display: flex; flex-direction: column; gap: 12px; }
+    .nv-field {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--white-5);
+        border: 1px solid var(--white-8);
+        border-radius: 14px;
+        padding: 15px 18px;
+    }
+    .nv-ficon {
+        width: 36px; height: 36px;
+        border-radius: 10px;
+        background: rgba(255,71,87,0.10);
+        border: 1px solid rgba(255,71,87,0.20);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--accent);
+    }
+    .nv-flabel {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--white-40);
+        margin-bottom: 3px;
+    }
+    .nv-fvalue {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--white-90);
+    }
+    .nv-fvalue.mono {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+    }
+    .nv-fvalue.sal {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--accent);
+    }
+    .nv-fvalue.sal small {
+        font-size: 11px;
+        font-weight: 500;
+        opacity: 0.55;
+        margin-left: 4px;
+    }
+
+    /* ── ACTIONS ──────────────────────────────────── */
+    .nv-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 28px;
+        padding-top: 22px;
+        border-top: 1px solid var(--white-8);
+        flex-wrap: wrap;
+    }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Syne', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        border-radius: 12px;
+        padding: 13px 24px;
+        transition: all 150ms ease;
+        backdrop-filter: blur(8px);
+    }
+    .btn-danger {
+        background: var(--accent-d);
+        color: #fff;
+        box-shadow: 0 4px 24px var(--danger-glow), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .btn-danger:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-danger:active { transform: translateY(1px); }
+    .btn-ghost {
+        background: var(--white-8);
+        border: 1px solid var(--white-12);
+        color: var(--white-70);
+    }
+    .btn-ghost:hover { background: var(--white-20); color: #fff; }
+
+    /* ── ANIMATIONS ───────────────────────────────── */
+    @@keyframes fadeDown {
+        from { opacity:0; transform:translateY(-14px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+    @@keyframes fadeUp {
+        from { opacity:0; transform:translateY(20px); }
+        to   { opacity:1; transform:translateY(0); }
+    }
+</style>
+
+<!-- Video Background -->
+<video class="nv-video-bg"
+       src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260429_114316_1c7889ad-2885-410e-b493-98119fee0ddb.mp4"
+       autoplay loop muted playsinline></video>
+<div class="nv-video-overlay"></div>
+
+<div class="nv-page">
+
+    <!-- HEADER -->
+    <header class="nv-header liquid-glass">
+        <div class="nv-header-left">
+            <div class="nv-led-red"></div>
+            <div>
+                <div class="nv-sys-label">Module / HR-001 / Xoá</div>
+                <h1 class="nv-title">Xoá Nhân Viên</h1>
+            </div>
+        </div>
+        <a asp-action="Index" class="btn-back">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+            Danh Sách
+        </a>
+    </header>
+
+    <!-- WARNING BANNER -->
+    <div class="nv-warn liquid-glass-danger">
+        <div class="nv-warn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <path d="M12 9v4"/><path d="M12 17h.01"/>
+            </svg>
+        </div>
+        <div class="nv-warn-text">Thao tác này không thể hoàn tác — dữ liệu sẽ bị xoá vĩnh viễn</div>
+    </div>
+
+    <!-- CARD -->
+    <div class="nv-card liquid-glass">
+
+        <!-- Avatar row -->
+        <div class="nv-avatar-row">
+            <div class="nv-avatar-wrap">
+                <div class="nv-avatar">
+                    @if (!string.IsNullOrEmpty(Model?.HinhAnh))
+                    {
+                        <img src="@Model.HinhAnh" alt="@Model.HoTen" />
+                    }
+                    else
+                    {
+                        @(Model?.HoTen?.Length > 0 ? Model.HoTen.Substring(0, 1).ToUpper() : "?")
+                    }
+                </div>
+                <div class="nv-danger-ring"></div>
+            </div>
+            <div>
+                <div class="nv-name">@Model?.HoTen</div>
+                <div class="nv-id">ID #@Model?.Id.ToString("D4")</div>
+                <div class="nv-badge-danger">
+                    <div class="nv-badge-dot"></div>
+                    Sắp bị xoá
+                </div>
+            </div>
+        </div>
+
+        <!-- Fields -->
+        <div class="nv-fields">
+            <div class="nv-field">
+                <div class="nv-ficon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                        <rect width="20" height="16" x="2" y="4" rx="2"/>
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="nv-flabel">@Html.DisplayNameFor(m => m.Email)</div>
+                    <div class="nv-fvalue mono">@Model?.Email</div>
+                </div>
+            </div>
+            <div class="nv-field">
+                <div class="nv-ficon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
+                        <path d="M12 18V6"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="nv-flabel">@Html.DisplayNameFor(m => m.Luong)</div>
+                    <div class="nv-fvalue sal">
+                        @Model?.Luong?.ToString("N0")
+                        <small>VNĐ</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirm form -->
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="nv-actions">
+                <button type="submit" class="btn btn-danger">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="m19 6-.867 12.142A2 2 0 0 1 16.138 20H7.862a2 2 0 0 1-1.995-1.858L5 6"/>
+                        <path d="M10 11v6"/><path d="M14 11v6"/>
+                        <path d="M9 6V4h6v2"/>
+                    </svg>
+                    Xác Nhận Xoá
+                </button>
+                <a asp-action="Index" class="btn btn-ghost">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <path d="m15 18-6-6 6-6"/>
+                    </svg>
+                    Huỷ
+                </a>
+            </div>
+        </form>
+
+    </div>
+
+</div>
